@@ -52,7 +52,7 @@ static float player_y, cpu_y, cpu_err;
 static uint8_t  lives, level;
 static uint32_t score, hits;
 static uint16_t serve_timer;
-static bool     paused, over, one_button;
+static bool     paused, over, one_button, btn_armed;
 static int8_t   uart_dir;
 static uint32_t uart_dir_until;
 static uint32_t frame;
@@ -112,6 +112,11 @@ static void bounce(float paddle_y, int dir)
     ball_speed = clampf(ball_speed * BALL_SPEEDUP, BALL_START_SPEED, BALL_MAX_SPEED);
     ball_vx = (float)dir * ball_speed;
     ball_vy = off * ball_speed * 0.85f;
+
+    /* unikamy idealnie poziomego lotu pilki (nudna, nieskonczona wymiana) */
+    float min_vy = 0.2f * ball_speed;
+    if (ball_vy > -min_vy && ball_vy < min_vy)
+        ball_vy = (rng() & 1u) ? min_vy : -min_vy;
 }
 
 /* prostokat z obcinaniem do ekranu (wspolrzedne moga byc ujemne) */
@@ -142,6 +147,7 @@ void pong_start(void)
     paused = false;
     over = false;
     one_button = false;
+    btn_armed = false;   /* B1 aktywny dopiero po puszczeniu (np. po dlugim nacisnieciu w menu) */
     uart_dir = 0;
     frame = 0;
     player_y = (FIELD_TOP + FIELD_BOTTOM + 1 - PADDLE_H) / 2.0f;
@@ -193,7 +199,9 @@ bool pong_update(bool button_held)
     uint32_t now = HAL_GetTick();
 
     /* ---- ruch gracza ---- */
-    if (button_held && !one_button)
+    if (!button_held)
+        btn_armed = true;
+    if (button_held && btn_armed && !one_button)
         one_button = true;
 
     int dir = 0;

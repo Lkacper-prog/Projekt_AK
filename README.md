@@ -66,6 +66,12 @@ STM32L476RGTX_FLASH.ld – FLASH skrócony do 1022K (ostatnia strona zarezerwowa
 
 > Uwaga: nie regeneruj kodu z `final_test.ioc` bez sprawdzenia `main.c` – część konfiguracji
 > GPIO dla wyświetlacza jest wpisana ręcznie (tak jak w projekcie przykładowym).
+> Przerwanie USART2 jest włączane w `uart_comm_init()`, a `USART2_IRQHandler` dopisany w sekcji
+> `USER CODE` pliku `stm32l4xx_it.c` – jeśli włączysz NVIC USART2 w CubeMX, usuń ręczny handler,
+> żeby nie było podwójnej definicji.
+>
+> Tabela wyników przetrwa ponowne wgranie programu z CubeIDE (kasowane są tylko strony z kodem).
+> Pełne wyczyszczenie chipu (*Full chip erase* w STM32CubeProgrammer) skasuje też wyniki.
 
 ## Autorzy
 

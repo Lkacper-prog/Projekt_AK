@@ -60,6 +60,15 @@ static void set_defaults(void)
     }
 }
 
+/* Odczyt z pamieci Flash bajt po bajcie (volatile - bez ostrzezen GCC o stalym adresie) */
+static void flash_read(void *dst, uint32_t addr, size_t len)
+{
+    const volatile uint8_t *src = (const volatile uint8_t *)addr;
+    uint8_t *d = (uint8_t *)dst;
+    for (size_t i = 0; i < len; i++)
+        d[i] = src[i];
+}
+
 static bool flash_save(void)
 {
     HAL_StatusTypeDef st;
@@ -99,7 +108,9 @@ static bool flash_save(void)
     HAL_FLASH_Lock();
 
     /* weryfikacja */
-    bool ok = (st == HAL_OK) && (memcmp((const void *)HS_FLASH_ADDR, &store, sizeof(store)) == 0);
+    hs_store_t check;
+    flash_read(&check, HS_FLASH_ADDR, sizeof(check));
+    bool ok = (st == HAL_OK) && (memcmp(&check, &store, sizeof(store)) == 0);
     uart_printf("[FLASH] Zapis tabeli wynikow: %s\r\n", ok ? "OK" : "BLAD");
     return ok;
 }
@@ -107,7 +118,7 @@ static bool flash_save(void)
 void hs_init(void)
 {
     hs_store_t tmp;
-    memcpy(&tmp, (const void *)HS_FLASH_ADDR, sizeof(tmp));
+    flash_read(&tmp, HS_FLASH_ADDR, sizeof(tmp));
 
     if (tmp.magic == HS_MAGIC && tmp.version == HS_VERSION && tmp.crc == store_crc(&tmp))
     {

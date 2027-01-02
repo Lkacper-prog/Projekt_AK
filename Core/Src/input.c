@@ -170,6 +170,12 @@ bool input_button_held(void)
 
 void input_flush(void)
 {
+    char c;
+    while (uart_comm_getc(&c))
+    {
+        /* odrzucamy zalegle znaki z UART (np. autorepetycja klawisza) */
+    }
+    esc_state = 0;
     keyq_tail = keyq_head;
     b_pending = BTN_NONE;
 }
